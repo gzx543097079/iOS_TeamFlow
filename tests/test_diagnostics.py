@@ -133,6 +133,17 @@ if __name__ == '__main__':
         self.assertNotIn('[进行中] ' + req, text)
         self.assertFalse(report['needs_action'])
 
+    def test_long_waiting_cards_are_listed_together(self):
+        from unittest import mock
+        req = self.create(); self.fill(req, done=False)
+        flow.complete(self.root, req, profile='change', wait_user=True)
+        self.assertNotIn('待用户验证超过', diagnostics.format_report(diagnostics.doctor(self.root)))
+        with mock.patch.object(diagnostics, 'WAITING_DAYS', 0):
+            report = diagnostics.doctor(self.root)
+            text = diagnostics.format_report(report)
+        self.assertIn('待用户验证超过 0 天 1 张：' + req + '（0 天）', text)
+        self.assertFalse(report['needs_action'])
+
 
 class DeliveryTests(unittest.TestCase):
     setUp = test_teamflow.TeamFlowTests.setUp
