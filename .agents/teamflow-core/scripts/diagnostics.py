@@ -5,6 +5,7 @@ from teamflow_common import local_path
 from requirement_model import require_ready, parse_card, stale_acceptance
 
 LARGE_PROJECT_FILES = 1000
+WAITING_DAYS = 7
 
 
 def requirement_summary(root, requirement):
@@ -72,6 +73,19 @@ def committed_requirements(root):
     return set(re.findall(r'^Requirement: (REQ-\d{8}-[0-9a-f]{4})\s*$', log.stdout, re.M))
 
 
+def waiting_days(card):
+    """待用户验证卡已等待的天数，起点取交接证据时间，缺失时用创建时间；无法解析返回 None。"""
+    from datetime import datetime, timezone
+    saved = card['evidence'] if isinstance(card['evidence'], dict) else {}
+    try:
+        start = datetime.fromisoformat(str(saved.get('at') or card['meta'].get('created')))
+    except ValueError:
+        return None
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - start).days
+
+
 def doctor(root):
     import setup_project
     import project_checks
@@ -113,6 +127,8 @@ def doctor(root):
                 status = ('需处理' if summary['problems'] and not finished else '历史' if summary['problems']
                           else '进行中' if card_state.startswith(('进行中', '待用户验证')) else '就绪')
                 # 已有提交却仍停在进行中：多半是漏了收卡；分任务阶段提交属正常，只提示。
+                if card_state.startswith('待用户验证'):
+                    summary['waiting_days'] = waiting_days(parse_card(path))
                 summary['committed'] = status == '进行中' and card_state.startswith('进行中') and path.stem in committed
                 checks.append({'item': path.stem, 'status': status, 'detail': summary})
             except (ValueError, OSError, KeyError, TypeError) as error:
@@ -154,8 +170,13 @@ def _brief(item):
 
 def format_report(report):
     """默认摘要：每项一行，就绪需求与历史需求各合并为一行。"""
-    lines, ready, history, stale = [], [], [], []
+    lines, ready, history, stale, waiting = [], [], [], [], []
     for item in report['checks']:
+        days = item['detail'].get('waiting_days') if isinstance(item['detail'], dict) else None
+        if (days or 0) >= WAITING_DAYS:
+            waiting.append(f"{item['item']}（{days} 天）")
+            if item['status'] == '进行中':
+                continue  # 有证据问题的卡仍按下方逐行显示
         if item['item'].startswith('REQ-') and item['status'] == '就绪':
             ready.append(item['item'])
         elif item['status'] == '历史':
@@ -169,6 +190,9 @@ def format_report(report):
     if stale:
         lines.append(f'[进行中] 已有提交仍未收卡 {len(stale)} 张：' + '、'.join(stale)
                      + '。已验收走 req complete 并 --wait-user 交接；分任务阶段提交可忽略')
+    if waiting:
+        lines.append(f'[待确认] 待用户验证超过 {WAITING_DAYS} 天 {len(waiting)} 张：' + '、'.join(waiting)
+                     + '。已验收用 --user-confirmed 记录，不再需要的按用户决定取消')
     if ready:
         lines.append(f'[就绪] 需求：{len(ready)} 张')
     if history:
