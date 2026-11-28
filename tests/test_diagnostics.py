@@ -121,6 +121,18 @@ class DiagnosticsTests(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
+    def test_committed_in_progress_cards_are_listed_together(self):
+        req = self.create(); self.fill(req, done=False)
+        self.assertNotIn('已有提交', diagnostics.format_report(diagnostics.doctor(self.root)))
+        self.git('add', '-A'); self.git('commit', '-qm', '阶段提交\n\nRequirement: ' + req)
+        report = diagnostics.doctor(self.root)
+        item = next(entry for entry in report['checks'] if entry['item'] == req)
+        self.assertEqual(('进行中', True), (item['status'], item['detail']['committed']))
+        text = diagnostics.format_report(report)
+        self.assertIn('已有提交仍未收卡 1 张：' + req, text)
+        self.assertNotIn('[进行中] ' + req, text)
+        self.assertFalse(report['needs_action'])
+
 
 class DeliveryTests(unittest.TestCase):
     setUp = test_teamflow.TeamFlowTests.setUp

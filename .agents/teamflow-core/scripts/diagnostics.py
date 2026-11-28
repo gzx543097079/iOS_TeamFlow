@@ -63,6 +63,15 @@ def requirement_summary(root, requirement):
     return summary, history
 
 
+def committed_requirements(root):
+    """HEAD 历史中带 `Requirement: <编号>` 尾注的需求编号；一次 git 调用，失败返回空集。"""
+    import re
+    log = subprocess.run(['git', '-C', str(root), 'log', '--format=%B'], capture_output=True, text=True)
+    if log.returncode != 0:
+        return set()
+    return set(re.findall(r'^Requirement: (REQ-\d{8}-[0-9a-f]{4})\s*$', log.stdout, re.M))
+
+
 def doctor(root):
     import setup_project
     import project_checks
@@ -95,6 +104,7 @@ def doctor(root):
         checks.append({'item': '验证配置及输入', 'status': '需处理', 'detail': str(error)})
     directory = local_path(root, 'requirements')
     if directory.exists():
+        committed = committed_requirements(root)
         for path in sorted(directory.glob('REQ-*.md')):
             try:
                 local_path(root, str(path.relative_to(root)))
@@ -102,6 +112,8 @@ def doctor(root):
                 card_state = summary['state'].split(' ', 1)[-1]
                 status = ('需处理' if summary['problems'] and not finished else '历史' if summary['problems']
                           else '进行中' if card_state.startswith(('进行中', '待用户验证')) else '就绪')
+                # 已有提交却仍停在进行中：多半是漏了收卡；分任务阶段提交属正常，只提示。
+                summary['committed'] = status == '进行中' and card_state.startswith('进行中') and path.stem in committed
                 checks.append({'item': path.stem, 'status': status, 'detail': summary})
             except (ValueError, OSError, KeyError, TypeError) as error:
                 checks.append({'item': path.name, 'status': '需处理', 'detail': str(error)})
@@ -142,16 +154,21 @@ def _brief(item):
 
 def format_report(report):
     """默认摘要：每项一行，就绪需求与历史需求各合并为一行。"""
-    lines, ready, history = [], [], []
+    lines, ready, history, stale = [], [], [], []
     for item in report['checks']:
         if item['item'].startswith('REQ-') and item['status'] == '就绪':
             ready.append(item['item'])
         elif item['status'] == '历史':
             history.append(item['item'])
+        elif item['status'] == '进行中' and item['detail'].get('committed'):
+            stale.append(item['item'])
         elif item['status'] == '进行中':
             lines.append(f"[进行中] {item['item']}：{item['detail']['next_step']}")
         else:
             lines.append(f"[{item['status']}] {item['item']}：{_brief(item)}")
+    if stale:
+        lines.append(f'[进行中] 已有提交仍未收卡 {len(stale)} 张：' + '、'.join(stale)
+                     + '。已验收走 req complete 并 --wait-user 交接；分任务阶段提交可忽略')
     if ready:
         lines.append(f'[就绪] 需求：{len(ready)} 张')
     if history:

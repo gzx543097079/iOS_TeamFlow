@@ -46,9 +46,9 @@ python3 scripts/teamflow.py req complete REQ-20260101-a3f9 \
 步骤与 Hook 细则见 [INSTALL](INSTALL.md)。常用入口：
 
 ```sh
-unzip -p ~/Downloads/teamflow-ios-v1.6.7.zip install_teamflow.py | python3 - ~/Downloads/teamflow-ios-v1.6.7.zip --mode ios
-python3 scripts/teamflow.py install ~/Downloads/teamflow-ios-v1.6.7.zip --mode ios
-python3 scripts/teamflow.py upgrade ~/Downloads/teamflow-ios-v1.6.7.zip [--plan]
+unzip -p ~/Downloads/teamflow-ios-v1.6.8.zip install_teamflow.py | python3 - ~/Downloads/teamflow-ios-v1.6.8.zip --mode ios
+python3 scripts/teamflow.py install ~/Downloads/teamflow-ios-v1.6.8.zip --mode ios
+python3 scripts/teamflow.py upgrade ~/Downloads/teamflow-ios-v1.6.8.zip [--plan]
 python3 scripts/teamflow.py verify init
 python3 scripts/teamflow.py setup --git-hook
 python3 scripts/teamflow.py setup --no-git-hook
@@ -64,7 +64,7 @@ python3 scripts/teamflow.py verify suggest
 python3 scripts/teamflow.py req status REQ-20260101-a3f9
 ```
 
-- `doctor`：接入、验证配置、占位卡、失效证据与模块索引摘要；需处理项退出 1。细则见命令帮助与 [INSTALL](INSTALL.md)。
+- `doctor`：接入、验证配置、占位卡、失效证据、已有提交仍进行中的卡（仅提示）与模块索引摘要；需处理项退出 1。细则见命令帮助与 [INSTALL](INSTALL.md)。
 - `verify suggest`：改动相对各 profile 的覆盖/遗漏与最近耗时，不执行检查；触发与复用见 [CHECKS](CHECKS.md)。
 - `req pr` / `git ci`：见 [REVIEW](REVIEW.md)。
 - `req status`：状态、进度、证据问题与下一步；`--json` 含范围与 AC。
