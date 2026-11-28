@@ -64,7 +64,7 @@ python3 scripts/teamflow.py verify suggest
 python3 scripts/teamflow.py req status REQ-20260101-a3f9
 ```
 
-- `doctor`：接入、验证配置、占位卡、失效证据与模块索引摘要；需处理项退出 1。细则见命令帮助与 [INSTALL](INSTALL.md)。
+- `doctor`：接入、验证配置、占位卡、失效证据、已有提交仍进行中的卡（仅提示）与模块索引摘要；需处理项退出 1。细则见命令帮助与 [INSTALL](INSTALL.md)。
 - `verify suggest`：改动相对各 profile 的覆盖/遗漏与最近耗时，不执行检查；触发与复用见 [CHECKS](CHECKS.md)。
 - `req pr` / `git ci`：见 [REVIEW](REVIEW.md)。
 - `req status`：状态、进度、证据问题与下一步；`--json` 含范围与 AC。

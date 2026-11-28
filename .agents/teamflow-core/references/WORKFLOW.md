@@ -53,7 +53,7 @@ python3 scripts/teamflow.py req create --title "标题"
 
 长任务：先做完可独立工作，最后一张表（检查项、通过/失败/未验证、依据、待勾选），再 `--wait-user`。只有用户明确免除人工验收才可免除；沉默不等于免除。命令见 [COMMANDS](COMMANDS.md)；门禁见 [BOUNDARIES](BOUNDARIES.md)。
 
-阻塞和取消须按用户明确决定恢复后再验收。证据摘要写入卡片头部。
+阻塞和取消须按用户明确决定恢复后再验收。证据摘要写入卡片头部。已有 `Requirement:` 提交或 PR 已合并的卡不得无故停在进行中：完成验收后 `req complete`（`--wait-user` 交接），分任务阶段提交须在「决策与异常」写明继续进行的原因；`doctor` 会合并列出这类卡。
 
 ## 状态与记录
 
